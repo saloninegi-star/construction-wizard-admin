@@ -10,6 +10,7 @@ import Products from './pages/admin/Products.jsx';
 import Categories from './pages/admin/Categories.jsx';
 import Payments from './pages/admin/Payments.jsx';
 import Users from './pages/admin/Users.jsx';
+import MentorApplications from './pages/admin/MentorApplications.jsx';
 import Settings from './pages/admin/Settings.jsx';
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="categories" element={<Categories />} />
         <Route path="payments" element={<Payments />} />
         <Route path="users" element={<Users />} />
+        <Route path="mentor-applications" element={<MentorApplications />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

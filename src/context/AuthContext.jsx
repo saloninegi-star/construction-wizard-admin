@@ -1,34 +1,23 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { AUTH_STORAGE_KEY, getStoredSession } from '../services/api.js';
 import { loginRequest, registerRequest } from '../services/authService.js';
+import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
-const KEY = 'cw_auth';
-
-function loadSession() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.expiresAt && Date.now() > s.expiresAt) {   // token already expired
-      localStorage.removeItem(KEY);
-      return null;
-    }
-    return s;
-  } catch {
-    return null;
-  }
-}
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(loadSession);
+  const [session, setSession] = useState(getStoredSession);
+  const toast = useToast();
 
-  const save = (data) => {
-    localStorage.setItem(KEY, JSON.stringify(data));
+  const save = useCallback((data) => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data));
     setSession(data);
-  };
+  }, []);
 
-  const login = useCallback(async (form) => save(await loginRequest(form)), []);
-  const register = useCallback(async (form) => save(await registerRequest(form)), []);
+  const login = useCallback(async (form) => save(await loginRequest(form)), [save]);
+  const register = useCallback(async (form) => save(await registerRequest(form)), [save]);
   const logout = useCallback(() => {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(AUTH_STORAGE_KEY);
     setSession(null);
   }, []);
 
@@ -40,9 +29,26 @@ export function AuthProvider({ children }) {
     return () => clearTimeout(t);
   }, [session, logout]);
 
+  // Auto sign-out and redirect to login when an API returns 401 (missing/invalid token)
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setSession(null);
+      toast?.error('Session expired or invalid. Please log in again.');
+    };
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, [toast]);
+
   return (
     <AuthContext.Provider
-      value={{ user: session?.user, token: session?.token, isAuth: !!session, login, register, logout }}
+      value={{
+        user: session?.user,
+        token: session?.token,
+        isAuth: !!session?.token,
+        login,
+        register,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

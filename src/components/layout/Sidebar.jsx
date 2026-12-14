@@ -1,9 +1,27 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, PlayCircle, Video, MapPin, Package, Layers, CreditCard, Settings } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Users,
+  UserCheck,
+  PlayCircle,
+  Video,
+  MapPin,
+  Package,
+  Layers,
+  CreditCard,
+  Settings,
+} from 'lucide-react';
 import Logo from '../common/Logo.jsx';
 
 const groups = [
-  { title: 'Overview', links: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true }, { to: '/admin/users', label: 'Users', icon: Users }] },
+  {
+    title: 'Overview',
+    links: [
+      { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/admin/users', label: 'Users', icon: Users },
+      { to: '/admin/mentor-applications', label: 'Mentor Onboarding', icon: UserCheck },
+    ],
+  },
   {
     title: 'Content',
     links: [

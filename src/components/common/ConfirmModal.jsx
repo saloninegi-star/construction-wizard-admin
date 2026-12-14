@@ -8,28 +8,30 @@ export default function ConfirmModal({
   message,
   confirmText = 'Confirm',
   cancelText = 'Cancel',
+  confirmVariant = 'primary',
+  loading = false,
   icon: Icon = LogOut,
   onConfirm,
   onCancel,
 }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && onCancel();
+    const onKey = (e) => e.key === 'Escape' && !loading && onCancel();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
+  }, [open, loading, onCancel]);
 
   if (!open) return null;
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
+    <div className="modal-overlay" onClick={() => !loading && onCancel()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(e) => e.stopPropagation()}>
         <span className="modal-icon"><Icon size={22} /></span>
         <h3 id="modal-title">{title}</h3>
         {message && <p className="modal-msg">{message}</p>}
         <div className="modal-actions">
-          <Button variant="ghost" onClick={onCancel}>{cancelText}</Button>
-          <Button onClick={onConfirm}>{confirmText}</Button>
+          <Button variant="ghost" onClick={onCancel} disabled={loading}>{cancelText}</Button>
+          <Button variant={confirmVariant} onClick={onConfirm} loading={loading}>{confirmText}</Button>
         </div>
       </div>
     </div>
