@@ -1,0 +1,33 @@
+/*
+  THEME – colors & font sampled from the Figma (Construction Wizards LMS).
+  Change a value here and the whole admin panel updates.
+*/
+:root {
+  --color-primary: #1a3c61;        /* navy – buttons, sidebar, headings */
+  --color-primary-dark: #002547;   /* deep navy – hover, dark cards */
+  --color-primary-soft: #e8eef5;
+  --color-accent: #fdb24b;         /* orange – highlights, active marker */
+  --color-accent-soft: #fff1dc;
+  --color-gold: #8a5600;           /* brand label text (CONSTRUCTION WIZARDS) */
+
+  --color-ink: #1a3c61;            /* headings */
+  --color-text: #374151;
+  --color-muted: #6b7280;
+  --color-line: #e8e6e1;
+  --color-bg: #f9f9f7;
+  --color-surface: #ffffff;
+  --color-chip: #f1f0ed;
+
+  --color-success: #1e7a46;
+  --color-warning: #8a5600;
+  --color-danger: #b3261e;
+  --color-info: #1a3c61;
+
+  --font-heading: 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --sidebar-w: 256px;
+}
