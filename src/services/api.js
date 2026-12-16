@@ -1,14 +1,14 @@
 // Central fetch wrapper. Point VITE_API_URL (in .env) to your backend.
 export const AUTH_STORAGE_KEY = 'cw_auth';
 
-const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
+const BASE_URL = (import.meta.env.VITE_API_URL || 'https://reminder-grumbling-fanatic.ngrok-free.dev').replace(/\/+$/, '');
 
 export function getStoredSession() {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw);
-    if (session?.expiresAt && Date.now() > session.expiresAt) {
+    if (session?.expiresAt && Date.now() > session.expiresAt && !session.refreshToken) {
       localStorage.removeItem(AUTH_STORAGE_KEY);
       return null;
     }
@@ -40,7 +40,53 @@ function extractFilename(disposition) {
   const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
   return plainMatch?.[1] || null;
 }
+// Apne backend ke hisaab se check karo
+const REFRESH_PATH = '/api/v1/admin/auth/refresh';
 
+let refreshPromise = null;
+
+function logout() {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+  window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+}
+
+async function doRefresh() {
+  const session = getStoredSession();
+  if (!session?.refreshToken) return null;
+
+  const res = await fetch(`${BASE_URL}${REFRESH_PATH}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(BASE_URL.includes('ngrok') ? { 'ngrok-skip-browser-warning': 'true' } : {}),
+    },
+    body: JSON.stringify({ refreshToken: session.refreshToken }),
+  });
+
+  if (res.status === 400 || res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`Token refresh failed (${res.status})`);
+
+  const json = await res.json();
+  const payload = json.data || json;
+  const tokens = payload.tokens || payload;
+  if (!tokens.accessToken) return null;
+
+  const next = {
+    ...session,
+    token: tokens.accessToken,
+    refreshToken: tokens.refreshToken ?? session.refreshToken,
+    expiresAt: tokens.expiresIn ? Date.now() + Number(tokens.expiresIn) * 1000 : null,
+  };
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new CustomEvent('auth:refreshed', { detail: next }));
+  return next.token;
+}
+
+// Ek saath kai 401 aayein to bhi refresh ek hi baar chale
+function refreshToken() {
+  refreshPromise ??= doRefresh().finally(() => { refreshPromise = null; });
+  return refreshPromise;
+}
 export async function api(
   path,
   { method = 'GET', body, params, token, auth = true, responseType = 'json' } = {}
@@ -50,19 +96,23 @@ export async function api(
 
   const isNgrok = BASE_URL.includes('ngrok');
 
-  const res = await fetch(url, {
-    method,
-    headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      ...(isNgrok ? { 'ngrok-skip-browser-warning': 'true' } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const send = (jwt) =>
+    fetch(url, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
+        ...(isNgrok ? { 'ngrok-skip-browser-warning': 'true' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+  let res = await send(authToken);
 
   if (res.status === 401 && auth) {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+    const newToken = await refreshToken();
+    if (newToken) res = await send(newToken);
+    if (!newToken || res.status === 401) logout();
   }
 
   if (responseType === 'blob') {
