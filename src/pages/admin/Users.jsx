@@ -11,8 +11,10 @@ import ConfirmModal from '../../components/common/ConfirmModal.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import {
   getUsers,
+  getAdminUsers,
   getLearners,
   getMentors,
+  getBlockedUserIds,
   getUserDetail,
   blockUser,
   unblockUser,
@@ -22,9 +24,11 @@ import {
 const PAGE_SIZE = 20;
 
 const TABS = [
-  { id: 'all', label: 'All Users' },
+  { id: 'all', label: 'All LMS Users' },
+  { id: 'admin-users', label: 'Admin Users' },
   { id: 'learners', label: 'Learners (roleId=1)' },
   { id: 'mentors', label: 'Mentors (roleId=2)' },
+  { id: 'blocked', label: 'Blocked Users' },
 ];
 
 function formatRole(row) {
@@ -81,6 +85,10 @@ export default function Users() {
         result = await getLearners({ q, page, size: PAGE_SIZE });
       } else if (tab === 'mentors') {
         result = await getMentors({ q, page, size: PAGE_SIZE });
+      } else if (tab === 'admin-users') {
+        result = await getAdminUsers({ page, size: PAGE_SIZE });
+      } else if (tab === 'blocked') {
+        result = await getUsers({ q, blocked: 'true', page, size: PAGE_SIZE });
       } else {
         result = await getUsers({
           q,
@@ -91,7 +99,22 @@ export default function Users() {
           size: PAGE_SIZE,
         });
       }
-      setRows(result.content);
+
+      let content = result.content || [];
+
+      if (tab === 'blocked' || (tab === 'all' && blocked === 'true')) {
+        content = content.map((u) => ({ ...u, blocked: true }));
+      } else if (tab === 'all' && blocked === 'false') {
+        content = content.map((u) => ({ ...u, blocked: false }));
+      } else if (content.some((u) => typeof u.blocked !== 'boolean')) {
+        const blockedIds = await getBlockedUserIds().catch(() => new Set());
+        content = content.map((u) => ({
+          ...u,
+          blocked: typeof u.blocked === 'boolean' ? u.blocked : blockedIds.has(u.id),
+        }));
+      }
+
+      setRows(content);
       setMeta({
         totalElements: result.totalElements,
         totalPages: result.totalPages,
@@ -116,12 +139,13 @@ export default function Users() {
   };
 
   const openDetail = async (row) => {
-    setDetailUserId(row.id);
+    const id = row.id;
+    setDetailUserId(id);
     setDetailData(null);
     setDetailError('');
     setDetailLoading(true);
     try {
-      const data = await getUserDetail(row.id);
+      const data = await getUserDetail(id);
       setDetailData(data);
     } catch (err) {
       setDetailError(err.message || 'Failed to load user detail.');
@@ -133,12 +157,16 @@ export default function Users() {
 
   const handleBlock = async (reason) => {
     if (!blockTarget) return;
+    const targetId = blockTarget.id;
     setActionLoading(true);
     try {
-      await blockUser(blockTarget.id, { reason });
+      await blockUser(targetId, { reason });
       toast.success('User blocked successfully.');
       setBlockTarget(null);
-      fetchUsers();
+      await fetchUsers();
+      if (detailUserId === targetId) {
+        openDetail({ id: targetId });
+      }
     } catch (err) {
       toast.error(err.message || 'Failed to block user.');
     } finally {
@@ -146,14 +174,18 @@ export default function Users() {
     }
   };
 
-  const handleUnblock = async () => {
+  const handleUnblock = async (reason) => {
     if (!unblockTarget) return;
+    const targetId = unblockTarget.id;
     setActionLoading(true);
     try {
-      await unblockUser(unblockTarget.id);
+      await unblockUser(targetId, { reason });
       toast.success('User unblocked successfully.');
       setUnblockTarget(null);
-      fetchUsers();
+      await fetchUsers();
+      if (detailUserId === targetId) {
+        openDetail({ id: targetId });
+      }
     } catch (err) {
       toast.error(err.message || 'Failed to unblock user.');
     } finally {
@@ -167,6 +199,9 @@ export default function Users() {
     try {
       await deleteUser(deleteTarget.id);
       toast.success('User deleted successfully.');
+      if (detailUserId === deleteTarget.id) {
+        setDetailUserId(null);
+      }
       setDeleteTarget(null);
       fetchUsers();
     } catch (err) {
@@ -176,22 +211,20 @@ export default function Users() {
     }
   };
 
-  // TODO: Confirm exact response field keys on user items (fullName/name, roles/roleId, blocked, emailVerified, createdAt) once verified against live backend response.
   const columns = [
     {
       key: 'name',
       header: 'User',
       render: (r) => (
-        <div>
-          <span className="cell-title">{r.fullName || r.name || r.email || `User #${r.id}`}</span>
-          <small style={{ color: 'var(--color-muted)' }}>ID: {r.id}</small>
-        </div>
+        <span className="cell-title">
+          {r.fullName || r.name || r.email || r.emailMasked || 'User'}
+        </span>
       ),
     },
     {
       key: 'email',
       header: 'Email',
-      render: (r) => r.email || '—',
+      render: (r) => r.email || r.emailMasked || '—',
     },
     {
       key: 'role',
@@ -231,7 +264,7 @@ export default function Users() {
             <Eye size={14} /> View
           </Button>
           {r.blocked ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setUnblockTarget(r)}>
+            <Button type="button" variant="primary" size="sm" onClick={() => setUnblockTarget(r)}>
               <ShieldCheck size={14} /> Unblock
             </Button>
           ) : (
@@ -246,6 +279,19 @@ export default function Users() {
       ),
     },
   ];
+
+  const detailFooter =
+    detailData && !detailLoading ? (
+      detailData.blocked ? (
+        <Button type="button" variant="primary" onClick={() => setUnblockTarget(detailData)}>
+          <ShieldCheck size={15} /> Unblock user
+        </Button>
+      ) : (
+        <Button type="button" variant="danger" onClick={() => setBlockTarget(detailData)}>
+          <ShieldBan size={15} /> Block user
+        </Button>
+      )
+    ) : null;
 
   return (
     <>
@@ -277,14 +323,16 @@ export default function Users() {
           </div>
 
           <div className="filter-row">
-            <div className="search">
-              <Search size={16} />
-              <input
-                placeholder="Search users (q)…"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-            </div>
+            {tab !== 'admin-users' && (
+              <div className="search">
+                <Search size={16} />
+                <input
+                  placeholder="Search users (q)…"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                />
+              </div>
+            )}
 
             {tab === 'all' && (
               <>
@@ -364,11 +412,12 @@ export default function Users() {
 
       <DetailModal
         open={detailUserId !== null}
-        title={detailUserId ? `User Detail (${detailUserId})` : 'User Detail'}
+        title={detailData?.fullName || detailData?.name || detailData?.email || 'User Detail'}
         data={detailData}
         loading={detailLoading}
         error={detailError}
         onClose={() => setDetailUserId(null)}
+        footer={detailFooter}
       />
 
       <ReasonModal
@@ -376,7 +425,7 @@ export default function Users() {
         title="Block user"
         description={
           blockTarget
-            ? `Block ${blockTarget.fullName || blockTarget.name || blockTarget.email || blockTarget.id}?`
+            ? `Block ${blockTarget.fullName || blockTarget.name || blockTarget.email || 'this user'}?`
             : ''
         }
         label="Reason"
@@ -388,16 +437,18 @@ export default function Users() {
         onCancel={() => setBlockTarget(null)}
       />
 
-      <ConfirmModal
+      <ReasonModal
         open={!!unblockTarget}
-        title="Unblock user?"
-        message={
+        title="Unblock user"
+        description={
           unblockTarget
-            ? `Restore access for ${unblockTarget.fullName || unblockTarget.name || unblockTarget.email || unblockTarget.id}?`
+            ? `Restore access for ${unblockTarget.fullName || unblockTarget.name || unblockTarget.email || 'this user'}?`
             : ''
         }
-        confirmText="Unblock"
-        icon={ShieldCheck}
+        label="Reason"
+        placeholder="Issue resolved"
+        confirmText="Unblock user"
+        confirmVariant="primary"
         loading={actionLoading}
         onConfirm={handleUnblock}
         onCancel={() => setUnblockTarget(null)}
@@ -408,7 +459,7 @@ export default function Users() {
         title="Delete user?"
         message={
           deleteTarget
-            ? `Soft delete ${deleteTarget.fullName || deleteTarget.name || deleteTarget.email || deleteTarget.id}?`
+            ? `Soft delete ${deleteTarget.fullName || deleteTarget.name || deleteTarget.email || 'this user'}?`
             : ''
         }
         confirmText="Delete user"

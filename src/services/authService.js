@@ -8,10 +8,10 @@ export async function loginRequest({ email, password }) {
     auth: false,
   });
 
-  // Postman test script reads: json.data.tokens.accessToken
+  // Support json.data.tokens.accessToken, json.data.accessToken, json.accessToken, or json.token
   const payload = res?.data || res || {};
   const tokens = payload.tokens || payload;
-  const accessToken = tokens.accessToken;
+  const accessToken = tokens.accessToken || tokens.token || res?.accessToken || res?.token;
 
   if (!accessToken) {
     throw new Error('Authentication failed: access token missing in response.');

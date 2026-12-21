@@ -1,17 +1,27 @@
 const TONES = {
   Published: 'success',
+  PUBLISHED: 'success',
   Completed: 'success',
+  COMPLETED: 'success',
   Active: 'success',
+  ACTIVE: 'success',
   Paid: 'success',
+  PAID: 'success',
   Confirmed: 'success',
+  CONFIRMED: 'success',
   Approved: 'success',
   APPROVED: 'success',
   Verified: 'success',
   REINSTATED: 'success',
   Upcoming: 'info',
+  UPCOMING: 'info',
   Live: 'info',
+  LIVE: 'info',
+  REOPENED: 'info',
   'In review': 'warning',
+  IN_REVIEW: 'warning',
   Pending: 'warning',
+  PENDING: 'warning',
   SUBMITTED: 'warning',
   CHANGES_REQUESTED: 'warning',
   UNDER_REVIEW: 'warning',
@@ -19,13 +29,20 @@ const TONES = {
   Draft: 'muted',
   DRAFT: 'muted',
   Inactive: 'muted',
+  INACTIVE: 'muted',
   Failed: 'danger',
+  FAILED: 'danger',
   Refunded: 'danger',
+  REFUNDED: 'danger',
   Blocked: 'danger',
+  BLOCKED: 'danger',
+  Rejected: 'danger',
   REJECTED: 'danger',
+  Suspended: 'danger',
   SUSPENDED: 'danger',
 };
 
 export default function Badge({ children, tone }) {
-  return <span className={`badge badge-${tone || TONES[children] || 'muted'}`}>{children}</span>;
+  const key = typeof children === 'string' ? children : '';
+  return <span className={`badge badge-${tone || TONES[key] || TONES[key.toUpperCase()] || 'muted'}`}>{children}</span>;
 }

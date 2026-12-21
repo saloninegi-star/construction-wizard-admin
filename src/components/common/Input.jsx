@@ -6,6 +6,6 @@ export default function Input({ label, id, adornment, ...props }) {
         <input id={id} className="field-input" {...props} />
         {adornment}
       </span>
-    </label>
+    </label>     
   );
 }

@@ -1,20 +1,29 @@
-import ResourcePage from '../../components/common/ResourcePage.jsx';
+import LmsListPage from '../../components/common/LmsListPage.jsx';
 import Badge from '../../components/common/Badge.jsx';
-import { courses } from '../../data/mock.js';
+import { listCourses } from '../../services/lmsService.js';
+
+const columns = [
+  { key: 'title', header: 'Course', render: (r) => <span className="cell-title">{r.title || r.name || r.id}</span> },
+  { key: 'category', header: 'Category', render: (r) => r.category || r.categoryName || '—' },
+  { key: 'language', header: 'Language', render: (r) => r.instructionLanguage || r.language || '—' },
+  { key: 'accessModel', header: 'Access', render: (r) => r.accessModel || '—' },
+  {
+    key: 'priceMinor',
+    header: 'Price',
+    render: (r) => (r.priceMinor !== undefined ? r.priceMinor : r.price ?? '—'),
+  },
+  { key: 'status', header: 'Status', render: (r) => (r.status ? <Badge>{r.status}</Badge> : '—') },
+];
 
 export default function Courses() {
   return (
-    <ResourcePage
-      title="Pre-recorded Courses" subtitle="Review, publish and manage on-demand video courses."
-      addLabel="Add course" rows={courses} tabs={['Draft', 'In review', 'Published']}
-      columns={[
-        { key: 'title', header: 'Course', render: (r) => <span className="cell-title">{r.title}</span> },
-        { key: 'creator', header: 'Creator' },
-        { key: 'category', header: 'Category' },
-        { key: 'modules', header: 'Modules' },
-        { key: 'enrolled', header: 'Enrolled' },
-        { key: 'status', header: 'Status', render: (r) => <Badge>{r.status}</Badge> },
-      ]}
+    <LmsListPage
+      title="Pre-recorded Courses"
+      subtitle="View on-demand video courses from the LMS catalog."
+      fetcher={listCourses}
+      columns={columns}
+      detailTitle="Course Detail"
+      emptyMessage="No courses found."
     />
   );
 }

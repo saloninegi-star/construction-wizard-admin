@@ -9,8 +9,12 @@ import Classes from './pages/admin/Classes.jsx';
 import Products from './pages/admin/Products.jsx';
 import Categories from './pages/admin/Categories.jsx';
 import Payments from './pages/admin/Payments.jsx';
+import Withdrawals from './pages/admin/Withdrawals.jsx';
 import Users from './pages/admin/Users.jsx';
 import MentorApplications from './pages/admin/MentorApplications.jsx';
+import BlockedCountries from './pages/admin/BlockedCountries.jsx';
+import NotificationCatalog from './pages/admin/NotificationCatalog.jsx';
+import AuditLogs from './pages/admin/AuditLogs.jsx';
 import Settings from './pages/admin/Settings.jsx';
 
 export default function App() {
@@ -32,8 +36,12 @@ export default function App() {
         <Route path="products" element={<Products />} />
         <Route path="categories" element={<Categories />} />
         <Route path="payments" element={<Payments />} />
+        <Route path="withdrawals" element={<Withdrawals />} />
         <Route path="users" element={<Users />} />
         <Route path="mentor-applications" element={<MentorApplications />} />
+        <Route path="blocked-countries" element={<BlockedCountries />} />
+        <Route path="notification-catalog" element={<NotificationCatalog />} />
+        <Route path="audit-logs" element={<AuditLogs />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

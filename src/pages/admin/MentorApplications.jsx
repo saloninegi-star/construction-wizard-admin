@@ -5,21 +5,20 @@ import {
   CheckCircle,
   MessageSquareWarning,
   XCircle,
+  FolderOpen,
   PauseCircle,
   RotateCcw,
   RefreshCw,
-  Plus,
-  Trash2,
   X,
 } from 'lucide-react';
 import Card from '../../components/common/Card.jsx';
 import DataTable from '../../components/common/DataTable.jsx';
 import Badge from '../../components/common/Badge.jsx';
 import Button from '../../components/common/Button.jsx';
-import Input from '../../components/common/Input.jsx';
 import Pagination from '../../components/common/Pagination.jsx';
 import ReasonModal from '../../components/common/ReasonModal.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { usePaginatedQuery } from '../../hooks/usePaginatedQuery.js';
 import {
   listMentorApplications,
   getMentorApplicationDetail,
@@ -27,23 +26,23 @@ import {
   approveMentorApplication,
   requestMentorApplicationChanges,
   rejectMentorApplication,
+  reopenMentorApplication,
   suspendMentorApplication,
   reinstateMentorApplication,
 } from '../../services/mentorApplicationService.js';
 
 const PAGE_SIZE = 20;
 
-// TODO: Confirm full backend status enum values for mentor applications (SUBMITTED is from the Postman collection query param).
 const STATUS_FILTERS = [
-  { value: 'SUBMITTED', label: 'Submitted' },
   { value: '', label: 'All' },
+  { value: 'SUBMITTED', label: 'Submitted' },
   { value: 'CHANGES_REQUESTED', label: 'Changes Requested' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'SUSPENDED', label: 'Suspended' },
 ];
 
-const EMPTY_ITEM = () => ({ section: 'DOCUMENTS', fieldKey: 'GOVT_ID', comment: '' });
+const getAppId = (row) => row?.applicationId || row?.id;
 
 function formatField(val) {
   if (val === null || val === undefined || val === '') return '—';
@@ -101,169 +100,50 @@ function StructuredDetailSection({ title, children }) {
   );
 }
 
-function RequestChangesModal({ open, application, loading, onSubmit, onCancel }) {
-  const [reason, setReason] = useState('');
-  const [items, setItems] = useState([EMPTY_ITEM()]);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setReason('');
-      setItems([EMPTY_ITEM()]);
-      setError('');
-    }
-  }, [open]);
-
-  if (!open) return null;
-
-  const updateItem = (idx, field, value) => {
-    setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, [field]: value } : it)));
-  };
-
-  const addItem = () => setItems((prev) => [...prev, { section: '', fieldKey: '', comment: '' }]);
-  const removeItem = (idx) => setItems((prev) => prev.filter((_, i) => i !== idx));
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!reason.trim()) {
-      setError('Overall reason is required.');
-      return;
-    }
-    const cleaned = items.map((it) => ({
-      section: it.section.trim(),
-      fieldKey: it.fieldKey.trim(),
-      comment: it.comment.trim(),
-    }));
-    if (cleaned.length === 0 || cleaned.some((it) => !it.section || !it.fieldKey || !it.comment)) {
-      setError('Each change item requires section, fieldKey, and comment.');
-      return;
-    }
-    setError('');
-    onSubmit({ reason: reason.trim(), items: cleaned });
-  };
-
-  return (
-    <div className="modal-overlay" onClick={() => !loading && onCancel()}>
-      <div
-        className="modal modal-wide modal-scroll"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rc-modal-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-head">
-          <h3 id="rc-modal-title">Request Changes</h3>
-          <button type="button" className="icon-btn" onClick={onCancel} disabled={loading} aria-label="Close">
-            <X size={18} />
-          </button>
-        </div>
-
-        <form onSubmit={submit} className="auth-form">
-          <label className="field">
-            <span className="field-label">Reason</span>
-            <textarea
-              className="field-textarea"
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Please upload a clearer government ID"
-              required
-            />
-          </label>
-
-          <div className="row-between">
-            <span className="field-label">Change items</span>
-            <Button type="button" variant="ghost" size="sm" onClick={addItem}>
-              <Plus size={14} /> Add item
-            </Button>
-          </div>
-
-          {items.map((item, idx) => (
-            <div key={idx} className="change-item-card">
-              <div className="change-item-grid">
-                <Input
-                  id={`rc-section-${idx}`}
-                  label="Section"
-                  value={item.section}
-                  onChange={(e) => updateItem(idx, 'section', e.target.value)}
-                  placeholder="DOCUMENTS"
-                  required
-                />
-                <Input
-                  id={`rc-field-${idx}`}
-                  label="Field key"
-                  value={item.fieldKey}
-                  onChange={(e) => updateItem(idx, 'fieldKey', e.target.value)}
-                  placeholder="GOVT_ID"
-                  required
-                />
-              </div>
-              <Input
-                id={`rc-comment-${idx}`}
-                label="Comment"
-                value={item.comment}
-                onChange={(e) => updateItem(idx, 'comment', e.target.value)}
-                placeholder="Photo is blurry"
-                required
-              />
-              {items.length > 1 && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => removeItem(idx)}>
-                    <Trash2 size={14} /> Remove
-                  </Button>
-                </div>
-              )}
-            </div>
-          ))}
-
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="modal-actions">
-            <Button type="button" variant="ghost" onClick={onCancel} disabled={loading}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={loading}>
-              Send request
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-const REASON_ACTION_CONFIG = {
+const NOTES_ACTION_CONFIG = {
   approve: {
     title: 'Approve Mentor Application',
-    placeholder: 'Verified credentials and identity',
+    placeholder: 'Approved',
     confirmText: 'Approve',
     variant: 'primary',
     fn: approveMentorApplication,
     successMsg: 'Mentor application approved.',
   },
+  requestChanges: {
+    title: 'Request Changes on Mentor Application',
+    placeholder: 'Please update documents',
+    confirmText: 'Request Changes',
+    variant: 'primary',
+    fn: requestMentorApplicationChanges,
+    successMsg: 'Change request sent.',
+  },
   reject: {
     title: 'Reject Mentor Application',
-    placeholder: 'Does not meet minimum qualification criteria',
+    placeholder: 'Rejected',
     confirmText: 'Reject',
     variant: 'danger',
     fn: rejectMentorApplication,
     successMsg: 'Mentor application rejected.',
   },
+  reopen: {
+    title: 'Reopen Mentor Application',
+    placeholder: 'Reopened',
+    confirmText: 'Reopen',
+    variant: 'primary',
+    fn: reopenMentorApplication,
+    successMsg: 'Mentor application reopened.',
+  },
   suspend: {
-    title: 'Suspend Mentor',
-    placeholder: 'Account under compliance review',
+    title: 'Suspend Mentor Application',
+    placeholder: 'Suspended',
     confirmText: 'Suspend',
     variant: 'danger',
     fn: suspendMentorApplication,
     successMsg: 'Mentor suspended.',
   },
   reinstate: {
-    title: 'Reinstate Mentor',
-    placeholder: 'Compliance review cleared',
+    title: 'Reinstate Mentor Application',
+    placeholder: 'Reinstated',
     confirmText: 'Reinstate',
     variant: 'primary',
     fn: reinstateMentorApplication,
@@ -273,13 +153,25 @@ const REASON_ACTION_CONFIG = {
 
 export default function MentorApplications() {
   const toast = useToast();
+  const [status, setStatus] = useState('');
 
-  const [status, setStatus] = useState('SUBMITTED');
-  const [page, setPage] = useState(0);
-  const [rows, setRows] = useState([]);
-  const [meta, setMeta] = useState({ totalElements: 0, totalPages: 0, page: 0, size: PAGE_SIZE });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const fetcher = useCallback(
+    ({ page, size }) => listMentorApplications({ status: status || undefined, page, size }),
+    [status]
+  );
+
+  const {
+    setPage,
+    rows,
+    meta,
+    loading,
+    error,
+    reload: fetchApplications,
+  } = usePaginatedQuery(fetcher, {
+    pageSize: PAGE_SIZE,
+    deps: [status],
+    errorMessage: 'Failed to load mentor applications.',
+  });
 
   // Application detail modal
   const [detailAppId, setDetailAppId] = useState(null);
@@ -288,37 +180,12 @@ export default function MentorApplications() {
   const [detailError, setDetailError] = useState('');
   const [downloadingDocId, setDownloadingDocId] = useState(null);
 
-  // Action modals
-  const [reasonAction, setReasonAction] = useState(null); // { type, app }
-  const [changesTarget, setChangesTarget] = useState(null);
+  // Action modal
+  const [notesAction, setNotesAction] = useState(null); // { type, app }
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchApplications = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await listMentorApplications({ status, page, size: PAGE_SIZE });
-      setRows(result.content);
-      setMeta({
-        totalElements: result.totalElements,
-        totalPages: result.totalPages,
-        page: result.page,
-        size: result.size,
-      });
-    } catch (err) {
-      setError(err.message || 'Failed to load mentor applications.');
-      toast.error(err.message || 'Failed to load mentor applications.');
-    } finally {
-      setLoading(false);
-    }
-  }, [status, page, toast]);
-
-  useEffect(() => {
-    fetchApplications();
-  }, [fetchApplications]);
-
   const openDetail = async (row) => {
-    const applicationId = row.applicationId || row.id;
+    const applicationId = getAppId(row);
     if (!applicationId) {
       setDetailAppId(null);
       setDetailError('Invalid mentor application ID.');
@@ -361,40 +228,25 @@ export default function MentorApplications() {
     }
   };
 
-  const handleReasonConfirm = async (reason) => {
-    if (!reasonAction) return;
-    const cfg = REASON_ACTION_CONFIG[reasonAction.type];
+  const handleNotesConfirm = async (notes) => {
+    if (!notesAction) return;
+    const targetId = getAppId(notesAction.app);
+    if (!targetId) {
+      toast.error('Invalid mentor application ID.');
+      return;
+    }
+    const cfg = NOTES_ACTION_CONFIG[notesAction.type];
     setActionLoading(true);
     try {
-      await cfg.fn(reasonAction.app.id, { reason });
+      await cfg.fn(targetId, { notes });
       toast.success(cfg.successMsg);
-      const affectedId = reasonAction.app.id;
-      setReasonAction(null);
+      setNotesAction(null);
       fetchApplications();
-      if (detailAppId === affectedId) {
-        openDetail({ id: affectedId });
+      if (detailAppId === targetId) {
+        openDetail({ applicationId: targetId });
       }
     } catch (err) {
       toast.error(err.message || 'Action failed.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleRequestChanges = async (payload) => {
-    if (!changesTarget) return;
-    setActionLoading(true);
-    try {
-      await requestMentorApplicationChanges(changesTarget.id, payload);
-      toast.success('Change request sent.');
-      const affectedId = changesTarget.id;
-      setChangesTarget(null);
-      fetchApplications();
-      if (detailAppId === affectedId) {
-        openDetail({ id: affectedId });
-      }
-    } catch (err) {
-      toast.error(err.message || 'Failed to request changes.');
     } finally {
       setActionLoading(false);
     }
@@ -426,7 +278,7 @@ export default function MentorApplications() {
     {
       key: 'submittedAt',
       header: 'Submitted / Updated',
-      render: (r) => r.submittedAt || r.updatedAt || r.createdAt || '—',
+      render: (r) => formatDateTime(r.submittedAt || r.updatedAt || r.createdAt),
     },
     {
       key: 'actions',
@@ -440,7 +292,7 @@ export default function MentorApplications() {
             type="button"
             variant="primary"
             size="sm"
-            onClick={() => setReasonAction({ type: 'approve', app: r })}
+            onClick={() => setNotesAction({ type: 'approve', app: r })}
           >
             <CheckCircle size={14} /> Approve
           </Button>
@@ -448,7 +300,7 @@ export default function MentorApplications() {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setChangesTarget(r)}
+            onClick={() => setNotesAction({ type: 'requestChanges', app: r })}
           >
             <MessageSquareWarning size={14} /> Changes
           </Button>
@@ -456,7 +308,7 @@ export default function MentorApplications() {
             type="button"
             variant="danger"
             size="sm"
-            onClick={() => setReasonAction({ type: 'reject', app: r })}
+            onClick={() => setNotesAction({ type: 'reject', app: r })}
           >
             <XCircle size={14} /> Reject
           </Button>
@@ -475,7 +327,7 @@ export default function MentorApplications() {
       : [];
   const documents = Array.isArray(detailData?.documents) ? detailData.documents : [];
 
-  const activeReasonCfg = reasonAction ? REASON_ACTION_CONFIG[reasonAction.type] : null;
+  const activeNotesCfg = notesAction ? NOTES_ACTION_CONFIG[notesAction.type] : null;
 
   return (
     <>
@@ -763,7 +615,7 @@ export default function MentorApplications() {
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => setReasonAction({ type: 'approve', app: { id: detailAppId } })}
+                    onClick={() => setNotesAction({ type: 'approve', app: { applicationId: detailAppId } })}
                   >
                     <CheckCircle size={14} /> Approve
                   </Button>
@@ -771,7 +623,7 @@ export default function MentorApplications() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setChangesTarget({ id: detailAppId })}
+                    onClick={() => setNotesAction({ type: 'requestChanges', app: { applicationId: detailAppId } })}
                   >
                     <MessageSquareWarning size={14} /> Request Changes
                   </Button>
@@ -779,15 +631,23 @@ export default function MentorApplications() {
                     type="button"
                     variant="danger"
                     size="sm"
-                    onClick={() => setReasonAction({ type: 'reject', app: { id: detailAppId } })}
+                    onClick={() => setNotesAction({ type: 'reject', app: { applicationId: detailAppId } })}
                   >
                     <XCircle size={14} /> Reject
                   </Button>
                   <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setNotesAction({ type: 'reopen', app: { applicationId: detailAppId } })}
+                  >
+                    <FolderOpen size={14} /> Reopen
+                  </Button>
+                  <Button
+                    type="button"
                     variant="danger"
                     size="sm"
-                    onClick={() => setReasonAction({ type: 'suspend', app: { id: detailAppId } })}
+                    onClick={() => setNotesAction({ type: 'suspend', app: { applicationId: detailAppId } })}
                   >
                     <PauseCircle size={14} /> Suspend
                   </Button>
@@ -795,7 +655,7 @@ export default function MentorApplications() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setReasonAction({ type: 'reinstate', app: { id: detailAppId } })}
+                    onClick={() => setNotesAction({ type: 'reinstate', app: { applicationId: detailAppId } })}
                   >
                     <RotateCcw size={14} /> Reinstate
                   </Button>
@@ -812,27 +672,19 @@ export default function MentorApplications() {
         </div>
       )}
 
-      {activeReasonCfg && (
+      {activeNotesCfg && (
         <ReasonModal
-          open={!!reasonAction}
-          title={activeReasonCfg.title}
-          label="Reason"
-          placeholder={activeReasonCfg.placeholder}
-          confirmText={activeReasonCfg.confirmText}
-          confirmVariant={activeReasonCfg.variant}
+          open={!!notesAction}
+          title={activeNotesCfg.title}
+          label="Notes"
+          placeholder={activeNotesCfg.placeholder}
+          confirmText={activeNotesCfg.confirmText}
+          confirmVariant={activeNotesCfg.variant}
           loading={actionLoading}
-          onConfirm={handleReasonConfirm}
-          onCancel={() => setReasonAction(null)}
+          onConfirm={handleNotesConfirm}
+          onCancel={() => setNotesAction(null)}
         />
       )}
-
-      <RequestChangesModal
-        open={!!changesTarget}
-        application={changesTarget}
-        loading={actionLoading}
-        onSubmit={handleRequestChanges}
-        onCancel={() => setChangesTarget(null)}
-      />
     </>
   );
 }

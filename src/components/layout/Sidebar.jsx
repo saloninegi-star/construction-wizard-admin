@@ -9,6 +9,10 @@ import {
   Package,
   Layers,
   CreditCard,
+  Wallet,
+  GlobeLock,
+  Bell,
+  FileText,
   Settings,
 } from 'lucide-react';
 import Logo from '../common/Logo.jsx';
@@ -32,7 +36,17 @@ const groups = [
       { to: '/admin/categories', label: 'Categories', icon: Layers },
     ],
   },
-  { title: 'Business', links: [{ to: '/admin/payments', label: 'Bookings & Payments', icon: CreditCard }, { to: '/admin/settings', label: 'Settings', icon: Settings }] },
+  {
+    title: 'Business',
+    links: [
+      { to: '/admin/payments', label: 'Bookings & Payments', icon: CreditCard },
+      { to: '/admin/withdrawals', label: 'Withdrawals', icon: Wallet },
+      { to: '/admin/blocked-countries', label: 'Blocked Countries', icon: GlobeLock },
+      { to: '/admin/notification-catalog', label: 'Notification Catalog', icon: Bell },
+      { to: '/admin/audit-logs', label: 'Audit Logs', icon: FileText },
+      { to: '/admin/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 export default function Sidebar({ open, onClose }) {
