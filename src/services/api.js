@@ -93,7 +93,6 @@ export async function api(
 ) {
   const authToken = auth ? (token ?? getStoredToken()) : null;
   const url = `${BASE_URL}${path}${buildQuery(params)}`;
-
   const isNgrok = BASE_URL.includes('ngrok');
 
   const send = (jwt) =>

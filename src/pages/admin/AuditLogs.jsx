@@ -104,7 +104,7 @@ export default function AuditLogs() {
         ) : (
           <p className="empty">No audit logs found.</p>
         )}
-      </Card>
+      </Card> 
 
       <DetailModal
         open={!!selectedLog}

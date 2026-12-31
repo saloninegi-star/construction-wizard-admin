@@ -10,9 +10,8 @@ const columns = [
   { key: 'createdAt', header: 'Date', render: (r) => r.createdAt || r.paidAt || r.date || '—' },
   { key: 'status', header: 'Status', render: (r) => (r.status ? <Badge>{r.status}</Badge> : '—') },
 ];
-
 export default function Payments() {
-  return (
+  return (// sometimes all i think about is you late night in the middle of june heat waves been freking me out cant make you happy whole now
     <LmsListPage
       title="Bookings & Payments"
       subtitle="View LMS transactions, enrolments, and bookings."

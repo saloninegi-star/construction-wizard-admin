@@ -16,6 +16,12 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (form) => save(await loginRequest(form)), [save]);
   const register = useCallback(async (form) => save(await registerRequest(form)), [save]);
+  const updateUser = useCallback((updates) => {
+    if (!session) return;
+    const nextSession = { ...session, user: { ...session.user, ...updates } };
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession));
+    setSession(nextSession);
+  }, [session]);
   const logout = useCallback(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setSession(null);
@@ -47,6 +53,7 @@ export function AuthProvider({ children }) {
         isAuth: !!session?.token,
         login,
         register,
+        updateUser,
         logout,
       }}
     >

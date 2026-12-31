@@ -7,7 +7,6 @@ export async function loginRequest({ email, password }) {
     body: { email, password },
     auth: false,
   });
-
   // Support json.data.tokens.accessToken, json.data.accessToken, json.accessToken, or json.token
   const payload = res?.data || res || {};
   const tokens = payload.tokens || payload;

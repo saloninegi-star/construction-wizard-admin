@@ -31,3 +31,80 @@
   --radius-lg: 16px;
   --sidebar-w: 256px;
 }
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #294d70;
+  --color-primary-dark: #193753;
+  --color-primary-soft: #263b4e;
+  --color-accent: #fdb24b;
+  --color-accent-soft: #493820;
+  --color-gold: #f0bf72;
+  --color-ink: #e8edf3;
+  --color-text: #d3dbe4;
+  --color-muted: #9eacba;
+  --color-line: #354351;
+  --color-bg: #111820;
+  --color-surface: #1b2530;
+  --color-chip: #27333f;
+  --color-success: #74ce98;
+  --color-warning: #f0bf72;
+  --color-danger: #ff8e86;
+  --color-info: #b6d2f0;
+}
+
+html[data-color-theme="violet"] {
+  --color-primary: #5b3fa6;
+  --color-primary-dark: #422b80;
+  --color-primary-soft: #eee9fb;
+  --color-accent: #f5b942;
+  --color-accent-soft: #fff5da;
+}
+
+html[data-color-theme="forest"] {
+  --color-primary: #24634d;
+  --color-primary-dark: #174936;
+  --color-primary-soft: #e4f2eb;
+  --color-accent: #8bd1a8;
+  --color-accent-soft: #e8f7ed;
+}
+
+html[data-color-theme="rose"] {
+  --color-primary: #963f63;
+  --color-primary-dark: #702b49;
+  --color-primary-soft: #f7e8ee;
+  --color-accent: #f4a38a;
+  --color-accent-soft: #fff0e9;
+}
+
+html[data-theme="dark"][data-color-theme="violet"] {
+  --color-primary: #8068d1;
+  --color-primary-dark: #5d49a2;
+  --color-primary-soft: #332d47;
+  --color-accent: #f5c35f;
+  --color-accent-soft: #493d28;
+}
+
+html[data-theme="dark"][data-color-theme="forest"] {
+  --color-primary: #438d70;
+  --color-primary-dark: #2b674f;
+  --color-primary-soft: #293d36;
+  --color-accent: #8bd1a8;
+  --color-accent-soft: #2d4436;
+}
+
+html[data-theme="dark"][data-color-theme="rose"] {
+  --color-primary: #bb6286;
+  --color-primary-dark: #914661;
+  --color-primary-soft: #482f3a;
+  --color-accent: #f4a38a;
+  --color-accent-soft: #4a332d;
+}
+
+html[data-density="compact"] {
+  --density-card-padding: 14px;
+}
+
+html:not([data-density="compact"]) {
+  --density-card-padding: 20px;
+}

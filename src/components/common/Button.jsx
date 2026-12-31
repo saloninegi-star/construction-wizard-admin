@@ -1,25 +1,25 @@
 export default function Button({
-  variant = 'primary',
+  variant = "primary",
   size,
   block,
   loading,
-  className = '',
+  className = "",
   children,
   ...props
 }) {
   const classes = [
-    'btn',
+    "btn",
     `btn-${variant}`,
-    size ? `btn-${size}` : '',
-    block ? 'btn-block' : '',
+    size ? `btn-${size}` : "",
+    block ? "btn-block" : "",
     className,
   ]
     .filter(Boolean)
-    .join(' ');
+    .join(" ");
 
   return (
     <button className={classes} disabled={loading || props.disabled} {...props}>
-      {loading ? 'Please wait…' : children}
+      {loading ? "Loading…" : children}
     </button>
   );
 }
